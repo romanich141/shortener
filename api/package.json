@@ -3,10 +3,11 @@
 	"version": "0.0.0",
 	"private": true,
 	"scripts": {
-		"deploy": "tsc --noEmit && wrangler deploy",
-		"dev": "tsc --noEmit && wrangler dev",
+		"deploy": "pnpm typecheck && wrangler deploy",
+		"dev": "pnpm typecheck && wrangler dev",
 		"start": "wrangler dev",
 		"test": "vitest",
+		"typecheck": "wrangler types && tsc --noEmit",
 		"cf-typegen": "wrangler types"
 	},
 	"devDependencies": {

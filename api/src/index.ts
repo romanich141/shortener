@@ -14,11 +14,9 @@
 import { Router } from './router';
 
 const router = new Router()
-	.get('/', () => Response.json({ service: 'shortener-api' }))
-	.get('/health', () => Response.json({ ok: true }))
-	.get('/error', () => {
-		throw new Error('boom')
-	})
+	.get('/', (_, env) => Response.json({ service: env.SERVICE_NAME, version: env.SERVICE_VERSION }))
+	.get('/health{/}?', () => Response.json({ ok: true }))
+
 
 export default {
 	async fetch(request, env, ctx): Promise<Response> {

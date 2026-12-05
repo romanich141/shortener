@@ -1,6 +1,11 @@
 type Params = Record<string, string | undefined>;
 
-type Handler = (request: Request, env: Env, ctx: ExecutionContext, params: Params) => Response | Promise<Response>;
+type Handler = (
+	request: Request,
+	env: Env,
+	ctx: ExecutionContext,
+	params: Params,
+) => Response | Promise<Response>;
 
 type Route = { method: string; pattern: URLPattern; handler: Handler };
 
@@ -8,7 +13,13 @@ export class Router {
 	private routes: Route[] = [];
 
 	on(method: string, pathname: string, handler: Handler) {
-		this.routes.push({ method, pattern: new URLPattern({ pathname }), handler });
+		const withOptionalSlash = pathname === '/' || pathname.endsWith('/') ? pathname : `${pathname}{/}?`;
+
+		this.routes.push({
+			method,
+			pattern: new URLPattern({ pathname: withOptionalSlash }),
+			handler,
+		});
 		return this;
 	}
 
@@ -23,6 +34,7 @@ export class Router {
 	async handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 		const isHead = request.method === 'HEAD';
 		const allowed = new Set<string>();
+
 		try {
 			for (const route of this.routes) {
 				const match = route.pattern.exec(request.url);
@@ -30,7 +42,8 @@ export class Router {
 					continue;
 				}
 
-				const methodMatches = route.method === request.method || (isHead && route.method === 'GET');
+				const methodMatches =
+					route.method === request.method || (isHead && route.method === 'GET');
 
 				if (methodMatches) {
 					const response = await route.handler(request, env, ctx, match.pathname.groups);
@@ -64,6 +77,5 @@ export class Router {
 			console.error(error);
 			return Response.json({ error: 'Internal server error' }, { status: 500 });
 		}
-
 	}
 }
