@@ -1,0 +1,69 @@
+type Params = Record<string, string | undefined>;
+
+type Handler = (request: Request, env: Env, ctx: ExecutionContext, params: Params) => Response | Promise<Response>;
+
+type Route = { method: string; pattern: URLPattern; handler: Handler };
+
+export class Router {
+	private routes: Route[] = [];
+
+	on(method: string, pathname: string, handler: Handler) {
+		this.routes.push({ method, pattern: new URLPattern({ pathname }), handler });
+		return this;
+	}
+
+	get(pathname: string, handler: Handler) {
+		return this.on('GET', pathname, handler);
+	}
+
+	post(pathname: string, handler: Handler) {
+		return this.on('POST', pathname, handler);
+	}
+
+	async handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+		const isHead = request.method === 'HEAD';
+		const allowed = new Set<string>();
+		try {
+			for (const route of this.routes) {
+				const match = route.pattern.exec(request.url);
+				if (!match) {
+					continue;
+				}
+
+				const methodMatches = route.method === request.method || (isHead && route.method === 'GET');
+
+				if (methodMatches) {
+					const response = await route.handler(request, env, ctx, match.pathname.groups);
+
+					if (isHead) {
+						return new Response(null, {
+							status: response.status,
+							statusText: response.statusText,
+							headers: response.headers,
+						});
+					}
+
+					return response;
+				}
+
+				allowed.add(route.method);
+				if (route.method === 'GET') {
+					allowed.add('HEAD');
+				}
+			}
+
+			if (allowed.size) {
+				return Response.json(
+					{ error: 'Method not allowed' },
+					{ status: 405, headers: { Allow: [...allowed].join(', ') } },
+				);
+			}
+
+			return Response.json({ error: 'Not found' }, { status: 404 });
+		} catch (error) {
+			console.error(error);
+			return Response.json({ error: 'Internal server error' }, { status: 500 });
+		}
+
+	}
+}
