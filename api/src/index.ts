@@ -11,8 +11,17 @@
  * Learn more at https://developers.cloudflare.com/workers/
  */
 
+import { Router } from './router';
+
+const router = new Router()
+	.get('/', () => Response.json({ service: 'shortener-api' }))
+	.get('/health', () => Response.json({ ok: true }))
+	.get('/error', () => {
+		throw new Error('boom')
+	})
+
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
-		return new Response("Hello World!");
+		return router.handle(request, env, ctx);
 	},
 } satisfies ExportedHandler<Env>;
