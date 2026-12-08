@@ -11,15 +11,20 @@
  * Learn more at https://developers.cloudflare.com/workers/
  */
 
+import { withCors } from './cors';
 import { Router } from './router';
 
 const router = new Router()
 	.get('/', (_, env) => Response.json({ service: env.SERVICE_NAME, version: env.SERVICE_VERSION }))
 	.get('/health{/}?', () => Response.json({ ok: true }))
 
+const handler = withCors(
+	(request, env, ctx) => router.handle(request, env, ctx),
+	{
+		origins: (env) => env.ALLOWED_ORIGINS,
+	}
+);
 
 export default {
-	async fetch(request, env, ctx): Promise<Response> {
-		return router.handle(request, env, ctx);
-	},
+	fetch: handler,
 } satisfies ExportedHandler<Env>;
