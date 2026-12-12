@@ -1,22 +1,20 @@
-/**
- * Welcome to Cloudflare Workers! This is your first worker.
- *
- * - Run `npm run dev` in your terminal to start a development server
- * - Open a browser tab at http://localhost:8787/ to see your worker in action
- * - Run `npm run deploy` to publish your worker
- *
- * Bind resources to your worker in `wrangler.jsonc`. After adding bindings, a type definition for the
- * `Env` object can be regenerated with `npm run cf-typegen`.
- *
- * Learn more at https://developers.cloudflare.com/workers/
- */
+import { z } from 'zod';
 
 import { withCors } from './cors';
 import { Router } from './router';
+import {withJson} from './helpers';
+
+const CreateUserSchema = z.object({
+	name: z.string().min(1),
+	email: z.email(),
+});
 
 const router = new Router()
 	.get('/', (_, env) => Response.json({ service: env.SERVICE_NAME, version: env.SERVICE_VERSION }))
 	.get('/health{/}?', () => Response.json({ ok: true }))
+	.post('/echo', withJson(CreateUserSchema, async (request, env, ctx, params, body) => {
+		return Response.json({ created: body.email }, { status: 201 });
+	}));
 
 const handler = withCors(
 	(request, env, ctx) => router.handle(request, env, ctx),

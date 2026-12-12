@@ -1,6 +1,8 @@
-type Params = Record<string, string | undefined>;
+import { HttpError } from './error';
 
-type Handler = (
+export type Params = Record<string, string | undefined>;
+
+export type Handler = (
 	request: Request,
 	env: Env,
 	ctx: ExecutionContext,
@@ -74,6 +76,9 @@ export class Router {
 
 			return Response.json({ error: 'Not found' }, { status: 404 });
 		} catch (error) {
+			if (error instanceof HttpError) {
+				return Response.json({ error: error.message, details: error.details }, { status: error.status });
+			}
 			console.error(error);
 			return Response.json({ error: 'Internal server error' }, { status: 500 });
 		}
