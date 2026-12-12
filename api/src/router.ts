@@ -35,6 +35,24 @@ export class Router {
 
 	async handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 		const isHead = request.method === 'HEAD';
+		const response = await this.dispatch(request, env, ctx, isHead);
+
+		if (isHead) {
+			return new Response(null, {
+				status: response.status,
+				headers: response.headers,
+			});
+		}
+
+		return response;
+	}
+
+	private async dispatch(
+		request: Request,
+		env: Env,
+		ctx: ExecutionContext,
+		isHead: boolean,
+	): Promise<Response> {
 		const allowed = new Set<string>();
 
 		try {
@@ -48,17 +66,7 @@ export class Router {
 					route.method === request.method || (isHead && route.method === 'GET');
 
 				if (methodMatches) {
-					const response = await route.handler(request, env, ctx, match.pathname.groups);
-
-					if (isHead) {
-						return new Response(null, {
-							status: response.status,
-							statusText: response.statusText,
-							headers: response.headers,
-						});
-					}
-
-					return response;
+					return await route.handler(request, env, ctx, match.pathname.groups);
 				}
 
 				allowed.add(route.method);
@@ -77,8 +85,12 @@ export class Router {
 			return Response.json({ error: 'Not found' }, { status: 404 });
 		} catch (error) {
 			if (error instanceof HttpError) {
-				return Response.json({ error: error.message, details: error.details }, { status: error.status });
+				return Response.json(
+					{ error: error.message, details: error.details },
+					{ status: error.status },
+				);
 			}
+
 			console.error(error);
 			return Response.json({ error: 'Internal server error' }, { status: 500 });
 		}

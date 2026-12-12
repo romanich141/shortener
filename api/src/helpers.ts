@@ -12,9 +12,10 @@ export type JsonHandler<Body> = (
 
 export const readJson = async (request: Request): Promise<unknown> => {
 	const contentType = request.headers.get('Content-Type') || '';
+	const mediaType = contentType.split(';')[0].trim().toLowerCase();
 
-	if (!contentType.includes('application/json')) {
-		throw new HttpError(400, 'Invalid Content-Type. Expected application/json');
+	if (mediaType !== 'application/json') {
+		throw new HttpError(415, 'Unsupported Content-Type. Expected application/json');
 	}
 
 	try {
